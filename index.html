@@ -114,15 +114,13 @@
   .camcheck video { width: 200px; height: 150px; object-fit: cover; background: #000; border-radius: 4px; transform: scaleX(-1); }
   .camstatus { font-size: 15px; }
   .camstatus.ok { color: #1E7A46; font-weight: 700; }
+  .camnote { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
   .camstatus.ng { color: var(--danger); font-weight: 700; }
   .camchip { display: flex; align-items: center; gap: 8px; margin-right: auto; }
   .camchip video { width: 56px; height: 42px; object-fit: cover; border-radius: 3px; background: #000; transform: scaleX(-1); }
   .camchip span { font-size: 12px; color: var(--muted); line-height: 1.3; }
   .btn.sub { font-size: 15px; padding: 9px 18px; background: transparent; color: var(--accent); border: 1px solid var(--accent); }
   /* 応募者プロフィール */
-  .pf-rank { margin-top: 14px; padding: 14px 16px; background: var(--accent-soft); border-radius: 4px; }
-  .pf-rank-lead { margin: 0 0 4px; font-size: 15px; }
-  .pf-rank select { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; min-width: 200px; }
   .pf-guide { margin: 10px 0 0; font-size: 14px; color: var(--accent); font-weight: 700; }
   .pf-pc { color: var(--danger); font-size: 20px; font-weight: 700; margin: 4px 0 8px; }
   .pf-who { margin: -12px 0 28px; color: var(--muted); }
@@ -185,6 +183,7 @@
       <video id="camPreview" autoplay playsinline muted hidden></video>
       <div>
         <p class="camstatus" id="camStatus">「カメラを確認する」を押し、ブラウザの確認画面で「許可」を選んでください。</p>
+        <p class="camnote" id="camNote" hidden>※ご本人様確認のための画像撮影で使用します</p>
         <button class="btn sub" id="camBtn" type="button">カメラを確認する</button>
       </div>
     </div>
@@ -213,16 +212,9 @@
     <input type="text" id="pf-name" maxlength="50" autocomplete="name" placeholder="例：山田 太郎">
   </div>
   <div class="pf-q" id="pf-jobs-q">
-    <p class="pf-label">希望の職種<span class="req">必須</span><span class="pf-sub">（複数選択できます）</span></p>
+    <p class="pf-label">希望の職種<span class="req">必須</span></p>
     <div class="pf-opts" id="pf-jobs"></div>
-    <div class="pf-rank" id="pf-rank" hidden>
-      <p class="pf-rank-lead">複数選択された方は、第一希望・第二希望を選んでください。</p>
-      <div class="pf-pair">
-        <label>第一希望<select id="pf-first"></select></label>
-        <label>第二希望<select id="pf-second"></select></label>
-      </div>
-    </div>
-    <p class="pf-guide" id="pf-guide" hidden>第一希望の職種に合わせ、適性検査をご案内します</p>
+    <p class="pf-guide" id="pf-guide" hidden>選択された職種に合わせ、適性検査をご案内します</p>
     <label class="pf-note-label" for="pf-jobnote">その他、ご希望や補足があればお書きください<span class="pf-sub">（任意）</span></label>
     <textarea id="pf-jobnote" class="pf-note" maxlength="1000"></textarea>
   </div>
@@ -267,7 +259,7 @@
     <ul class="pf-notes">
       <li>履歴書と職務経歴書の両方をお送りください。1つのファイルにまとめている場合は、そのファイルのみで構いません。</li>
       <li>書類が不足している場合は、後日あらためて送付をお願いすることがあります。</li>
-      <li>お送りいただいた書類は、選考に関わる限られた担当者のみが閲覧し、一定期間の経過後に破棄します。</li>
+      <li>お送りいただいた書類は、選考に関わる限られた担当者のみが閲覧し、一定期間経過後に破棄します。</li>
     </ul>
     <div class="pf-drop" id="pfDrop">
       <button class="btn sub" id="pfPick" type="button">ファイルを選ぶ</button>
@@ -526,10 +518,12 @@
       $('camPreview').hidden = false;
       $('camStatus').className = 'camstatus ok';
       $('camStatus').textContent = 'カメラを確認できました。顔が映っているか確認してください。';
+      $('camNote').hidden = false;
       $('camBtn').hidden = true;
       validate();
     }).catch(function (e) {
       camReady = false;
+      $('camNote').hidden = true;
       $('camStatus').className = 'camstatus ng';
       $('camStatus').textContent = camErrorText(e) + '（カメラを使用できない場合は受験できません）';
       $('camBtn').disabled = false;
@@ -944,7 +938,7 @@
 
   /* ---------- 応募者プロフィール ---------- */
   var PF_KEY = 'aptitude_profile_' + TOKEN;
-  var PF = { jobs: ['エンジニア', 'PdM', '営業', 'CS', 'マーケター', '事務スタッフ'], style: ['フリーランス', '副業'], daytime: ['可', '不可'] };
+  var PF = { jobs: ['エンジニア', 'PdM', '営業', 'カスタマーサクセス', 'マーケター', 'サイト改善推進（SS）'], style: ['フリーランス', '副業'], daytime: ['可', '不可'] };
   function pfOptions(boxId, name, list, type) {
     var box = $(boxId);
     list.forEach(function (o) {
@@ -955,16 +949,14 @@
       lab.appendChild(inp); lab.appendChild(sp); box.appendChild(lab);
     });
   }
-  pfOptions('pf-jobs', 'pf_job', PF.jobs, 'checkbox');
+  pfOptions('pf-jobs', 'pf_job', PF.jobs, 'radio');
   pfOptions('pf-style', 'pf_style', PF.style, 'radio');
   pfOptions('pf-daytime', 'pf_daytime', PF.daytime, 'radio');
   function pfChecked(name) { return Array.prototype.map.call(document.querySelectorAll('input[name="' + name + '"]:checked'), function (x) { return x.value; }); }
   function pfCollect() {
     return {
       fullName: $('pf-name').value,
-      jobs: pfChecked('pf_job'),
-      first: pfChecked('pf_job').length === 1 ? pfChecked('pf_job')[0] : $('pf-first').value,
-      second: pfChecked('pf_job').length === 1 ? '' : $('pf-second').value,
+      job: pfChecked('pf_job')[0] || '',
       jobNote: $('pf-jobnote').value,
       reason: $('pf-reason').value,
       style: pfChecked('pf_style')[0] || '',
@@ -977,22 +969,8 @@
       mainRate: $('pf-mainrate').value
     };
   }
-  /* 第一希望・第二希望（2つ以上選んだときだけ表示。選べるのはチェックした職種のみ） */
-  function pfFill(sel, list, keep) {
-    sel.innerHTML = '';
-    var blank = document.createElement('option'); blank.value = ''; blank.textContent = '選択してください'; sel.appendChild(blank);
-    list.forEach(function (j) { var o = document.createElement('option'); o.value = j; o.textContent = j; sel.appendChild(o); });
-    sel.value = list.indexOf(keep) >= 0 ? keep : '';
-  }
-  function pfRank() {
-    var jobs = pfChecked('pf_job');
-    var first = $('pf-first').value, second = $('pf-second').value;
-    $('pf-rank').hidden = jobs.length < 2;
-    $('pf-guide').hidden = jobs.length < 1;
-    pfFill($('pf-first'), jobs, first);
-    pfFill($('pf-second'), jobs.filter(function (j) { return j !== $('pf-first').value; }), second);
-  }
-  ['pf-first', 'pf-second'].forEach(function (id) { $(id).addEventListener('change', function () { pfRank(); pfSave(); }); });
+  /* 職種を選ぶと「選択された職種に合わせ、適性検査をご案内します」を表示 */
+  function pfRank() { $('pf-guide').hidden = !pfChecked('pf_job').length; }
   function pfToggle() {
     pfRank();
     var style = pfChecked('pf_style')[0] || '';
@@ -1003,14 +981,12 @@
   function pfRestore() {
     var d = load(PF_KEY); if (!d) return;
     ['pf_job', 'pf_style', 'pf_daytime'].forEach(function (name) {
-      var key = name === 'pf_job' ? 'jobs' : name === 'pf_style' ? 'style' : 'daytime';
+      var key = name === 'pf_job' ? 'job' : name === 'pf_style' ? 'style' : 'daytime';
       var vals = [].concat(d[key] || []);
       Array.prototype.forEach.call(document.querySelectorAll('input[name="' + name + '"]'), function (x) { x.checked = vals.indexOf(x.value) >= 0; });
     });
     $('pf-name').value = d.fullName || ''; $('pf-jobnote').value = d.jobNote || ''; $('pf-reason').value = d.reason || ''; $('pf-days').value = d.days || ''; $('pf-hours').value = d.hours || ''; $('pf-pacenote').value = d.paceNote || '';
     $('pf-rate').value = d.rate || ''; $('pf-minrate').value = d.minRate || ''; $('pf-mainrate').value = d.mainRate || '';
-    pfRank();
-    $('pf-first').value = d.first || ''; pfRank(); $('pf-second').value = d.second || '';
     pfToggle();
   }
   ['pf-name', 'pf-jobnote', 'pf-reason', 'pf-days', 'pf-hours', 'pf-pacenote', 'pf-rate', 'pf-minrate', 'pf-mainrate'].forEach(function (id) { $(id).addEventListener('input', pfSave); });
@@ -1019,7 +995,7 @@
     var mark = function (id, ng) { $(id).classList.toggle('err', ng); if (ng) bad.push(id); };
     var blank = function (s) { return !String(s || '').trim(); };
     mark('pf-name-q', blank(p.fullName));
-    mark('pf-jobs-q', !p.jobs.length || (p.jobs.length >= 2 && (!p.first || !p.second || p.first === p.second)));
+    mark('pf-jobs-q', !p.job);
     mark('pf-reason-q', blank(p.reason));
     mark('pf-style-q', !p.style);
     mark('pf-pace-q', blank(p.days) || blank(p.hours));
