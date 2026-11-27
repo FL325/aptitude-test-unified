@@ -139,6 +139,7 @@
   .pf-pair label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
   .pf-pair input { max-width: 220px; }
   #pf-side-q input { max-width: 240px; margin-top: 8px; }
+  .pf-pdf { margin: 0 0 10px; padding: 10px 14px; background: #FDF1F0; border-left: 4px solid var(--danger); border-radius: 4px; font-size: 15px; font-weight: 700; color: var(--ink); }
   .pf-notes { margin: 0 0 12px; padding-left: 1.2em; font-size: 14px; color: var(--muted); }
   .pf-notes li { margin-bottom: 2px; }
   .pf-drop { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px dashed var(--line); border-radius: 4px; padding: 14px; background: #FAFBFC; }
@@ -256,6 +257,7 @@
   </div>
   <div class="pf-q" id="pf-docs-q">
     <p class="pf-label">応募書類（履歴書・職務経歴書）<span class="req">必須</span></p>
+    <p class="pf-pdf">書類はPDFファイルでのご提出をお願いいたします。ExcelやWordで作成された方は、お手数ですがPDFに変換のうえお送りください。</p>
     <ul class="pf-notes">
       <li>履歴書と職務経歴書の両方をお送りください。1つのファイルにまとめている場合は、そのファイルのみで構いません。</li>
       <li>書類が不足している場合は、後日あらためて送付をお願いすることがあります。</li>
@@ -263,8 +265,8 @@
     </ul>
     <div class="pf-drop" id="pfDrop">
       <button class="btn sub" id="pfPick" type="button">ファイルを選ぶ</button>
-      <span>PDF・Word（.docx）・Excel（.xlsx）・JPG・PNG（1ファイル10MBまで、最大3ファイル）</span>
-      <input type="file" id="pf-files" multiple accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png" hidden>
+      <span>PDFのみ（1ファイル10MBまで、最大3ファイル）</span>
+      <input type="file" id="pf-files" multiple accept=".pdf,application/pdf" hidden>
     </div>
     <ul class="pf-files" id="pfFileList"></ul>
     <p class="pf-fileerr" id="pfFileErr" role="alert"></p>
@@ -1012,7 +1014,7 @@
     });
   });
   /* 応募書類 */
-  var DOC = { max: 3, maxBytes: 10 * 1024 * 1024, exts: ['pdf', 'docx', 'xlsx', 'jpg', 'jpeg', 'png'] };
+  var DOC = { max: 3, maxBytes: 10 * 1024 * 1024, exts: ['pdf'] };
   var pfFiles = [];
   function fileSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
   function renderFiles() {
@@ -1033,7 +1035,7 @@
     var errs = [];
     Array.prototype.forEach.call(list, function (f) {
       var ext = (f.name.split('.').pop() || '').toLowerCase();
-      if (DOC.exts.indexOf(ext) < 0 || f.name.indexOf('.') < 0) { errs.push(f.name + '：この形式は送付できません'); return; }
+      if (DOC.exts.indexOf(ext) < 0 || f.name.indexOf('.') < 0) { errs.push(f.name + '：PDF以外のファイルは送付できません（PDFに変換のうえお送りください）'); return; }
       if (f.size > DOC.maxBytes) { errs.push(f.name + '：10MBを超えています'); return; }
       if (!f.size) { errs.push(f.name + '：ファイルが空です'); return; }
       if (pfFiles.some(function (x) { return x.name === f.name && x.size === f.size; })) return;
